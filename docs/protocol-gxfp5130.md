@@ -29,7 +29,16 @@ A MateBook 14 (`FLMH-XX`, BIOS 1.22 of 2026-02-24, Intel Core Ultra, Ubuntu 26.0
   GpioIo  (Exclusive, PullDown, 0, 0, IoRestrictionOutputOnly, "\_SB.GPI0") { pin of pad 0x00141083 }
   GpioIo  (Exclusive, PullDown, 0, 0, IoRestrictionOutputOnly, "\_SB.GPI0") { pin of pad 0x0014080B }
   ```
-  The pin numbers are filled in at run time by the firmware method `GNUM(pad)`, which is not part of this device; they are still to be worked out from the full tables. Per the community module, the first output is "write-done" and the second "read-done".
+  The pin numbers are filled in at run time by the firmware method `GNUM(pad)`. Per the community module, the first output is "write-done" and the second "read-done".
+- `GNUM(pad)` (in the DSDT, `\_SB` scope) splits the pad value into community `(pad >> 10) & 7`, group `(pad >> 7) & 7` and index `pad & 0x7F`, and adds the index to field 7 of that group in the table the firmware picks for this GPIO controller (`GPCM`, because the controller reports `INTC1083`). Worked out from the full tables:
+
+  | Line | Pad | Community / group / index | Group base | ACPI GPIO number |
+  |---|---|---|---|---|
+  | irq | `0x00140485` | 1 / 1 / 5 | `0x80` | 133 (`0x85`) |
+  | write-done | `0x00141083` | 4 / 1 / 3 | `0x180` | 387 (`0x183`) |
+  | read-done | `0x0014080B` | 2 / 0 / 11 | `0xA0` | 171 (`0xAB`) |
+
+  On Intel GPIO controllers Linux normally numbers the lines of the GPIO chip the same way as ACPI; this still has to be confirmed on the machine (`gpio-ranges` in debugfs) before any line is touched.
 - `/proc/iomem` lists `fe800000-fe800fff : GXFP5130:00`: the mailbox is a 4 KiB window and nothing has claimed it.
 - The GPIO controller `\_SB.GPI0` is Linux's `gpiochip0` (`INTC1083:00`).
 - Secure Boot was disabled and kernel lockdown was `none` on that machine.
