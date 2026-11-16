@@ -15,6 +15,25 @@ Written from reading the following community projects (all experimental, none af
 
 The licences disagree between the two projects, and the README of the second one says that **the origin and licence of the sensor configuration table are unverified**. FPAL will not ship anything that depends on that table until this is settled (see "Open questions").
 
+## What one real machine says (verified by FPAL from its ACPI tables, 2026-11-16)
+
+A MateBook 14 (`FLMH-XX`, BIOS 1.22 of 2026-02-24, Intel Core Ultra, Ubuntu 26.04.1 with kernel 7.0) ran `scripts/sensor-info.sh`. FPAL decoded the sensor's ACPI device from the raw DSDT bytes by hand and checked the result with `iasl`. These are facts about that machine; other models may differ.
+
+- ACPI device `\_SB_.SPBA`, `_HID` and `_CID` `GXFP5130`, `_UID` 1, status 15 (present, enabled). No kernel driver is bound; the community module is not installed.
+- `_STA` returns 15 only when two firmware flags (`HFTE`, `HWEP`) are set. `_INI` renames the device to `SIL6250` (the other fingerprint chip of this laptop family) when `HWEP` is 2.
+- `_INI` also hands three GPIO pads to the operating system (method `SHPO(pad, 1)`): `0x00140485`, `0x00141083`, `0x0014080B`.
+- `_CRS` returns:
+  ```
+  Memory32Fixed (ReadWrite, 0xFE800000, 0x00001000)
+  GpioInt (Level, ActiveHigh, ExclusiveAndWake, PullDefault, 0, "\_SB.GPI0") { pin of pad 0x00140485 }
+  GpioIo  (Exclusive, PullDown, 0, 0, IoRestrictionOutputOnly, "\_SB.GPI0") { pin of pad 0x00141083 }
+  GpioIo  (Exclusive, PullDown, 0, 0, IoRestrictionOutputOnly, "\_SB.GPI0") { pin of pad 0x0014080B }
+  ```
+  The pin numbers are filled in at run time by the firmware method `GNUM(pad)`, which is not part of this device; they are still to be worked out from the full tables. Per the community module, the first output is "write-done" and the second "read-done".
+- `/proc/iomem` lists `fe800000-fe800fff : GXFP5130:00`: the mailbox is a 4 KiB window and nothing has claimed it.
+- The GPIO controller `\_SB.GPI0` is Linux's `gpiochip0` (`INTC1083:00`).
+- Secure Boot was disabled and kernel lockdown was `none` on that machine.
+
 ## Layers
 
 ### 1. The mailbox (hardware, reported by the kernel module)
