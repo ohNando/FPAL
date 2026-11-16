@@ -38,7 +38,16 @@ A MateBook 14 (`FLMH-XX`, BIOS 1.22 of 2026-02-24, Intel Core Ultra, Ubuntu 26.0
   | write-done | `0x00141083` | 4 / 1 / 3 | `0x180` | 387 (`0x183`) |
   | read-done | `0x0014080B` | 2 / 0 / 11 | `0xA0` | 171 (`0xAB`) |
 
-  On Intel GPIO controllers Linux normally numbers the lines of the GPIO chip the same way as ACPI; this still has to be confirmed on the machine (`gpio-ranges` in debugfs) before any line is touched.
+  Confirmed on the machine (debugfs `gpio-ranges`, `pins`, `pinmux-pins`): the GPIO chip's line numbers are the ACPI numbers. The three pads, as the kernel sees them:
+
+  | Line | Pin | Pad configuration (DW0) | Lock | Owner |
+  |---|---|---|---|---|
+  | 133 irq | `GPP_E_5` (pin 83) | `0x82000100`: GPIO mode, input (TX disabled), edge event, currently 0 | TX state only | host, unclaimed |
+  | 171 read-done | `GPP_H_11` (pin 114) | `0x84000200`: GPIO mode, output (RX disabled), currently 0 | configuration locked, output value free | host, unclaimed |
+  | 387 write-done | `GPP_D_3` (pin 232) | `0x84000200`: GPIO mode, output, currently 0 | configuration locked, output value free | host, unclaimed |
+
+  So the firmware has already set the directions; software only drives the two outputs and watches the input. Both outputs rest low, as the community module leaves them.
+- Kernel configuration: `CONFIG_STRICT_DEVMEM=y` with `CONFIG_IO_STRICT_DEVMEM` not set, `CONFIG_GPIO_CDEV=y`, lockdown `none`. That means root can map the mailbox window through `/dev/mem` and drive the lines through `/dev/gpiochip0`, both plain kernel interfaces: **on this machine the sensor can be reached without any extra kernel module.** A machine with Secure Boot (and so kernel lockdown) would block `/dev/mem` and need a module instead.
 - `/proc/iomem` lists `fe800000-fe800fff : GXFP5130:00`: the mailbox is a 4 KiB window and nothing has claimed it.
 - The GPIO controller `\_SB.GPI0` is Linux's `gpiochip0` (`INTC1083:00`).
 - Secure Boot was disabled and kernel lockdown was `none` on that machine.
