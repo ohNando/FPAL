@@ -211,6 +211,39 @@ static void test_forget_removes_from_every_user(void) {
 	fpal_labels_set(dir, &a, NULL);
 }
 
+/* Names of fingers gone from the sensor are dropped, the others stay. */
+static void test_keep_only(void) {
+	struct fpal_template_id a, b, c, on_sensor[2];
+	char out[FPAL_LABEL_MAX + 1];
+	size_t dropped = 99;
+
+	make_id(&a, 30);
+	make_id(&b, 31);
+	make_id(&c, 32);
+	T_EQ_INT(fpal_labels_set(dir, &a, "windows"), FPAL_OK);
+	T_EQ_INT(fpal_labels_set(dir, &b, "gone"), FPAL_OK);
+	on_sensor[0] = c; /* on the sensor but never named */
+	on_sensor[1] = a;
+
+	T_EQ_INT(fpal_labels_keep_only(dir, on_sensor, 2, &dropped), FPAL_OK);
+	T_EQ_INT(dropped, 1);
+	T_EQ_INT(fpal_labels_get(dir, &a, out, sizeof(out)), FPAL_OK);
+	T_CHECK(!strcmp(out, "windows"));
+	T_EQ_INT(fpal_labels_get(dir, &b, out, sizeof(out)), FPAL_OK);
+	T_CHECK(out[0] == '\0');
+
+	/* nothing to drop: no error, count 0 */
+	T_EQ_INT(fpal_labels_keep_only(dir, on_sensor, 2, &dropped), FPAL_OK);
+	T_EQ_INT(dropped, 0);
+	T_EQ_INT(fpal_labels_keep_only(dir, NULL, 1, NULL), FPAL_E_INVAL);
+
+	/* an empty sensor forgets every name */
+	T_EQ_INT(fpal_labels_keep_only(dir, NULL, 0, &dropped), FPAL_OK);
+	T_EQ_INT(dropped, 1);
+	T_EQ_INT(fpal_labels_get(dir, &a, out, sizeof(out)), FPAL_OK);
+	T_CHECK(out[0] == '\0');
+}
+
 int main(void) {
 	char tmpl[] = "/tmp/fpal-labels-XXXXXX";
 
@@ -229,6 +262,7 @@ int main(void) {
 	T_RUN(test_rejects_symlink_and_loose_mode);
 	T_RUN(test_malformed_lines_are_ignored);
 	T_RUN(test_forget_removes_from_every_user);
+	T_RUN(test_keep_only);
 
 	{
 		char cmd[96];

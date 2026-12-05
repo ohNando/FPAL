@@ -283,3 +283,31 @@ int fpal_labels_find(const char *dir, const char *label,
 	}
 	return FPAL_E_NODATA;
 }
+
+int fpal_labels_keep_only(const char *dir, const struct fpal_template_id *keep,
+			  size_t n, size_t *dropped) {
+	struct entry e[FPAL_LABELS_MAX];
+	size_t count, kept = 0;
+	int err;
+
+	if (dropped)
+		*dropped = 0;
+	if (!keep && n)
+		return FPAL_E_INVAL;
+	err = load(dir, e, &count);
+	if (err)
+		return err;
+	for (size_t i = 0; i < count; i++) {
+		bool there = false;
+
+		for (size_t j = 0; j < n && !there; j++)
+			there = fpal_id_equal(&e[i].id, &keep[j]);
+		if (there)
+			e[kept++] = e[i];
+	}
+	if (kept == count)
+		return FPAL_OK;
+	if (dropped)
+		*dropped = count - kept;
+	return store(dir, e, kept);
+}

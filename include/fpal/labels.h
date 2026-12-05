@@ -40,4 +40,13 @@ int fpal_labels_set(const char *dir, const struct fpal_template_id *id,
 int fpal_labels_find(const char *dir, const char *label,
 		     struct fpal_template_id *id);
 
+/*
+ * Forget the names of every finger that is not among the @n ids in @keep (the
+ * sensor's full list): a finger deleted from the sensor, for example by the
+ * Windows driver, keeps no name behind. @dropped (may be NULL) gets how many
+ * names went. The file is only rewritten when one did.
+ */
+int fpal_labels_keep_only(const char *dir, const struct fpal_template_id *keep,
+			  size_t n, size_t *dropped);
+
 #endif /* FPAL_LABELS_H */
