@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "fpal/config.h"
+#include "fpal/id.h"
 #include "fpal/labels.h"
 
 static bool all_digits(const char *s) {
@@ -80,4 +81,23 @@ int fpal_finger_find(const char *state_dir, const struct fpal_template_id *ids,
 		return FPAL_OK;
 	}
 	return found ? FPAL_E_EXISTS : FPAL_E_NODATA;
+}
+
+size_t fpal_finger_missing(const struct fpal_template_id *bound, size_t nb,
+			   const struct fpal_template_id *ids, size_t n,
+			   struct fpal_template_id *missing, size_t cap) {
+	size_t count = 0;
+
+	for (size_t i = 0; i < nb; i++) {
+		bool there = false;
+
+		for (size_t j = 0; j < n && !there; j++)
+			there = fpal_id_equal(&bound[i], &ids[j]);
+		if (there)
+			continue;
+		if (missing && count < cap)
+			missing[count] = bound[i];
+		count++;
+	}
+	return count;
 }

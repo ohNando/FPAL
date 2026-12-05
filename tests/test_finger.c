@@ -113,6 +113,25 @@ static void test_garbage_is_refused(void) {
 	T_EQ_INT(rc, FPAL_E_NODATA);
 }
 
+/* Bound fingers the sensor no longer holds, e.g. deleted by Windows. */
+static void test_missing(void) {
+	struct fpal_template_id bound[3], gone[3], other;
+
+	id_seq(&other, 0x10, TEST_ID_LEN);
+	bound[0] = ids[0];
+	bound[1] = other;
+	bound[2] = ids[2];
+	T_EQ_INT(fpal_finger_missing(bound, 3, ids, 3, gone, 3), 1);
+	T_CHECK(fpal_id_equal(&gone[0], &other));
+	/* nothing on the sensor: every binding is missing */
+	T_EQ_INT(fpal_finger_missing(bound, 3, ids, 0, NULL, 0), 3);
+	/* counts beyond @cap, copies only @cap */
+	T_EQ_INT(fpal_finger_missing(bound, 3, ids, 0, gone, 1), 3);
+	T_CHECK(fpal_id_equal(&gone[0], &ids[0]));
+	T_EQ_INT(fpal_finger_missing(bound, 0, ids, 3, gone, 3), 0);
+	T_EQ_INT(fpal_finger_missing(ids, 3, ids, 3, gone, 3), 0);
+}
+
 int main(void) {
 	char tmpl[] = "/tmp/fpal-finger-XXXXXX";
 
@@ -129,6 +148,7 @@ int main(void) {
 	T_RUN(test_ambiguous_is_refused);
 	T_RUN(test_hex_prefix);
 	T_RUN(test_garbage_is_refused);
+	T_RUN(test_missing);
 
 	{
 		char cmd[96];

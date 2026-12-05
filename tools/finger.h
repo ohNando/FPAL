@@ -27,4 +27,13 @@ int fpal_finger_find(const char *state_dir, const struct fpal_template_id *ids,
 /* Was this template created by fpal (its id starts with FPAL_NEW_ID_PREFIX)? */
 bool fpal_finger_is_ours(const struct fpal_template_id *id);
 
+/*
+ * How many of the @nb ids in @bound are not among the @n ids on the sensor
+ * (deleted there, for example by the Windows driver). When @missing is not
+ * NULL the first @cap of them are copied to it, in order.
+ */
+size_t fpal_finger_missing(const struct fpal_template_id *bound, size_t nb,
+			   const struct fpal_template_id *ids, size_t n,
+			   struct fpal_template_id *missing, size_t cap);
+
 #endif /* FPAL_TOOLS_FINGER_H */
