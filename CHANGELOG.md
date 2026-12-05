@@ -6,6 +6,8 @@ All notable changes to FPAL. The format follows [Keep a Changelog](https://keepa
 
 ### Added
 - `fpal report` also lists fingerprint sensors that ACPI describes instead of USB (Goodix `GXFP` ids such as the GXFP5130 of some Huawei MateBook laptops, Elan `ELAN7001` and `ELAN70A1`): hardware id, ACPI path, state, the kernel driver bound to it and whether the device node (`/dev/gxfp`) exists. It says that FPAL does not drive them yet.
+- `fpal enroll` and `fpal manage` warn before storing a finger on a computer that also runs Windows (a Windows Boot Manager entry among the UEFI boot entries): the Windows driver deletes, when Windows starts, fingers it did not enroll. Seen on the Egis `1c7a:0587`; fingers enrolled in Windows Hello and bound with `fpal bind` are kept.
+- `fpal status` reports bindings whose finger is no longer on the sensor, and `fpal unbind --missing USER` removes just those (only the file on the computer changes).
 - `docs/unsupported-sensors.md` (which kinds of sensor FPAL drives, which not yet, and the step-by-step plan) and `docs/protocol-gxfp5130.md` (draft notes on the GXFP5130 from community projects, not verified on hardware).
 
 ### Changed
