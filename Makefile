@@ -57,7 +57,7 @@ DAEMON_SRCS := daemon/fprint_service.c
 
 TEST_NAMES := test_proto test_egis_moc test_bindings test_pam_opts test_dbus \
               test_dbus_conn test_fprint_service test_labels test_finger test_setup test_status test_ui test_manage test_core \
-              test_golden_egis test_id test_conformance test_report
+              test_golden_egis test_id test_conformance test_report test_dualboot
 ifneq ($(ENROLL),0)
 TEST_NAMES += test_enroll
 endif
@@ -95,7 +95,7 @@ $(LIB): $(LIB_OBJS)
 $(LIB_RO): $(LIB_RO_OBJS)
 	$(AR) rcs $@ $^
 
-$(BUILD)/fpal: $(BUILD)/tools/fpal.o $(BUILD)/tools/finger.o \
+$(BUILD)/fpal: $(BUILD)/tools/fpal.o $(BUILD)/tools/finger.o $(BUILD)/tools/dualboot.o \
                $(BUILD)/tools/setup.o $(BUILD)/tools/status.o $(BUILD)/tools/ui.o \
                $(BUILD)/tools/manage.o $(BUILD)/tools/report.o \
                $(USB_OBJS) $(LIB)
@@ -123,13 +123,17 @@ $(BUILD)/tests/test_finger: $(BUILD)/tools/finger.o
 
 # The fuzzer links the same objects as the tests of the pieces it exercises.
 $(BUILD)/tests/fuzz: $(BUILD)/daemon/fprint_service.o $(BUILD)/tools/manage.o \
-                     $(BUILD)/tools/status.o $(BUILD)/tools/finger.o $(BUILD)/tools/ui.o
+                     $(BUILD)/tools/status.o $(BUILD)/tools/finger.o $(BUILD)/tools/ui.o \
+                     $(BUILD)/tools/dualboot.o
 
 # Pieces of the command line tool that are tested on their own.
 $(BUILD)/tests/test_setup: $(BUILD)/tools/setup.o
-$(BUILD)/tests/test_status: $(BUILD)/tools/status.o $(BUILD)/tools/ui.o
+$(BUILD)/tests/test_status: $(BUILD)/tools/status.o $(BUILD)/tools/ui.o \
+                           $(BUILD)/tools/finger.o $(BUILD)/tools/dualboot.o
+$(BUILD)/tests/test_dualboot: $(BUILD)/tools/dualboot.o
 $(BUILD)/tests/test_ui: $(BUILD)/tools/ui.o
-$(BUILD)/tests/test_manage: $(BUILD)/tools/manage.o $(BUILD)/tools/finger.o $(BUILD)/tools/ui.o
+$(BUILD)/tests/test_manage: $(BUILD)/tools/manage.o $(BUILD)/tools/finger.o $(BUILD)/tools/ui.o \
+                           $(BUILD)/tools/dualboot.o
 
 # The service logic is linked in as an object; the tests need no bus.
 $(BUILD)/tests/test_fprint_service: $(BUILD)/daemon/fprint_service.o

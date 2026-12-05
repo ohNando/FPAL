@@ -78,6 +78,14 @@
 #define FPAL_STATE_DIR "/var/lib/fpal"
 #endif
 
+/*
+ * UEFI boot entries, read to tell whether Windows is installed next to Linux
+ * (its driver may delete fingers it did not enroll when it starts).
+ */
+#ifndef FPAL_EFIVARS_DIR
+#define FPAL_EFIVARS_DIR "/sys/firmware/efi/efivars"
+#endif
+
 /* Serialises access to the sensor across processes. */
 #ifndef FPAL_LOCK_PATH
 #define FPAL_LOCK_PATH "/run/fpal.lock"
