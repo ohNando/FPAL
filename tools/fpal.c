@@ -6,7 +6,9 @@
  *   fpal list                    template ids stored on the sensor
  *   fpal identify [-t ms]        wait for a finger and print the matching id
  *   fpal bind [-t ms] <user>     bind the touched finger to a local user
- *   fpal unbind <user>           forget a user's bindings (host side only)
+ *   fpal unbind [--missing] <user>
+ *                                forget a user's bindings, or only those whose
+ *                                finger is gone from the sensor (host side only)
  *   fpal bindings <user>         show a user's bindings
  *   fpal label <finger> [name]   show, set or --clear the name of a finger
  *   fpal status [user]           is fingerprint login set up, and if not what to do
@@ -51,7 +53,9 @@ static void usage(FILE *f) {
 	      "  list [--raw]      list the fingers stored on the sensor\n"
 	      "  identify [-t ms]  wait for a finger and show the matching id\n"
 	      "  bind [-t ms] USER bind the touched finger to USER\n"
-	      "  unbind USER       forget USER's bindings (sensor untouched)\n"
+	      "  unbind [--missing] USER\n"
+	      "                    forget USER's bindings, or only those whose finger\n"
+	      "                    is gone from the sensor (sensor untouched)\n"
 	      "  bindings USER     show the template ids bound to USER\n"
 	      "  label FINGER [NAME|--clear]\n"
 	      "                    show, set or clear the name of a finger\n"
@@ -321,10 +325,55 @@ static int cmd_bind(int argc, char **argv) {
 	return 0;
 }
 
+/*
+ * Forget the bindings whose finger is no longer on the sensor (the Windows
+ * driver of a dual-boot machine deletes fingers it did not enroll). Only the
+ * file on the computer changes; nothing is dropped unless the sensor's list
+ * was read in full.
+ */
+static int unbind_missing(const char *user) {
+	struct fpal_template_id ids[FPAL_MAX_TEMPLATES];
+	struct fpal_template_id bound[FPAL_MAX_TEMPLATES];
+	struct fpal_template_id gone[FPAL_MAX_TEMPLATES];
+	struct fpal_device *dev;
+	size_t n = 0, nb = 0, ngone;
+	int err;
+
+	err = fpal_bindings_load(FPAL_STATE_DIR, user, bound, FPAL_MAX_TEMPLATES,
+				&nb);
+	if (err)
+		return report(err);
+	err = open_device(&dev);
+	if (err)
+		return report(err);
+	err = fpal_list(dev, ids, FPAL_MAX_TEMPLATES, &n);
+	close_device(dev);
+	if (err)
+		return report(err);
+
+	ngone = fpal_finger_missing(bound, nb, ids, n, gone, FPAL_MAX_TEMPLATES);
+	for (size_t i = 0; i < ngone; i++) {
+		err = fpal_bindings_remove(FPAL_STATE_DIR, user, &gone[i]);
+		if (err)
+			return report(err);
+		printf("removed binding of %s: ", user);
+		print_id(&gone[i]);
+	}
+	printf("%zu binding(s) of %s were no longer on the sensor; %zu kept "
+	       "(sensor untouched)\n",
+	       ngone, user, nb - ngone);
+	return 0;
+}
+
 static int cmd_unbind(int argc, char **argv) {
 	const char *user;
 	int err;
 
+	if (argc == 3 && !strcmp(argv[1], "--missing")) {
+		optind = 2;
+		user = user_arg(argc, argv);
+		return user ? unbind_missing(user) : 2;
+	}
 	optind = 1;
 	user = user_arg(argc, argv);
 	if (!user)
