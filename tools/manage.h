@@ -95,6 +95,7 @@ struct fpal_manage_ops {
 	size_t max; /* templates the sensor holds (at most FPAL_MAX_TEMPLATES) */
 	int (*enroll)(void *ud, const struct fpal_template_id *id,
 		      fpal_enroll_cb cb, void *cb_ud);
+	bool windows; /* Windows is installed too: warn before adding a finger */
 };
 
 /*

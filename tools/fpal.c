@@ -27,6 +27,7 @@
 #include "fpal/bindings.h"
 #include "fpal/fpal.h"
 #include "fpal/labels.h"
+#include "dualboot.h"
 #include "finger.h"
 #include "manage.h"
 #include "setup.h"
@@ -477,6 +478,8 @@ static bool confirm_store(size_t used, size_t max) {
 		 "This stores a NEW fingerprint on the sensor (%zu of %zu slots in use).\n"
 		 "Fingerprints already stored, including those from Windows, are not touched.",
 		 used, max);
+	if (fpal_windows_installed(FPAL_EFIVARS_DIR))
+		fprintf(stderr, "\nNOTE: %s\n\n", FPAL_DUALBOOT_WARNING);
 	return confirm(msg, "yes");
 }
 

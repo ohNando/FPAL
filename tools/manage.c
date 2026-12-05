@@ -10,6 +10,7 @@
 #include <termios.h>
 #include <unistd.h>
 
+#include "dualboot.h"
 #include "finger.h"
 #include "fpal/bindings.h"
 #include "fpal/labels.h"
@@ -570,8 +571,12 @@ int fpal_manage_run(const struct fpal_manage_ops *ops, const struct fpal_ui *ui,
 					say(&a, UI_WARN, "this is a read-only build, it cannot add a finger");
 				else if (a.n >= a.ops->max)
 					say(&a, UI_WARN, "the sensor is full (%zu fingerprints)", a.ops->max);
-				else
+				else {
+					if (ops->windows)
+						say(&a, UI_WARN, "Windows is installed: when it "
+						    "starts it may delete fingers it did not enroll");
 					enter_mode(&a, M_CONFIRM_NEW, "");
+				}
 			}
 			continue;
 		}
@@ -717,6 +722,7 @@ int fpal_cmd_manage(int argc, char **argv) {
 	}
 	ops.ud = &info;
 	ops.max = info.max;
+	ops.windows = fpal_windows_installed(FPAL_EFIVARS_DIR);
 
 	/* No SA_RESTART: a signal must interrupt the key read. */
 	sigemptyset(&sa.sa_mask);
