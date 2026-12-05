@@ -13,6 +13,8 @@
 #include "fpal/bindings.h"
 #include "fpal/fpal.h"
 #include "fpal/labels.h"
+#include "dualboot.h"
+#include "finger.h"
 #include "ui.h"
 
 #define FPRINT_NAME "net.reactivated.Fprint"
@@ -149,6 +151,30 @@ static bool fprintd_masked(void) {
 	return !strcmp(target, "/dev/null");
 }
 
+/*
+ * Bindings whose finger is gone from the sensor, for example because the
+ * Windows driver deleted it. They match nothing, so they are harmless, but
+ * the user should know why that finger stopped working.
+ */
+static void show_missing(const char *user, const struct fpal_template_id *ids,
+			 size_t n) {
+	struct fpal_template_id bound[FPAL_MAX_TEMPLATES];
+	size_t nb = 0, gone;
+
+	if (fpal_bindings_load(FPAL_STATE_DIR, user, bound, FPAL_MAX_TEMPLATES,
+			       &nb) != FPAL_OK)
+		return;
+	gone = fpal_finger_missing(bound, nb, ids, n, NULL, 0);
+	if (!gone)
+		return;
+	line(UI_WARN, "Missing", "%zu finger(s) bound to %s are no longer on "
+	     "the sensor", gone, user);
+	if (fpal_windows_installed(FPAL_EFIVARS_DIR))
+		hint("Windows is installed: its driver deletes fingers it did not "
+		     "enroll when it starts");
+	hint("run: sudo fpal unbind --missing %s", user);
+}
+
 /* The fingerprints on the sensor and the user's bindings; needs root. */
 static void show_fingers(const char *user, unsigned *problems) {
 	struct fpal_template_id ids[FPAL_MAX_TEMPLATES];
@@ -191,6 +217,7 @@ static void show_fingers(const char *user, unsigned *problems) {
 		putchar('\n');
 		bound += ours;
 	}
+	show_missing(user, ids, n);
 	if (bound) {
 		line(UI_OK, "Bound to you", "%s: %zu finger(s)", user, bound);
 	} else {
