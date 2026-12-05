@@ -58,6 +58,7 @@ Only root can open the sensor. This is on purpose: with a world-accessible udev 
 | `sudo fpal bind [-t ms] USER` | Bind the touched finger to a Linux user |
 | `sudo fpal bindings USER` | Show the IDs bound to a user |
 | `sudo fpal unbind USER` | Remove the bindings. Deletes only the file on the computer, the sensor is untouched |
+| `sudo fpal unbind --missing USER` | Remove only the bindings whose finger is no longer on the sensor (for example deleted by Windows, see below). The sensor is only read |
 | `sudo fpal label FINGER [NAME\|--clear]` | Show, set or remove the name of a finger |
 | `fpal status [USER]` | Is fingerprint login set up? Shows the sensor, the fingers, the PAM and GNOME state, and what to do if something is missing (run it with `sudo` to see the fingers and bindings) |
 | `sudo fpal setup [--revert]` | Make sudo, su and the GNOME screens use the fingerprint, or go back |
@@ -112,6 +113,14 @@ The PAM module and `fpald` never write, whatever `fpal` can do: they are linked 
 ```sh
 sudo fpal enroll --allow-chip-write --name "Linux finger" $USER
 ```
+
+### Dual boot: Windows deletes fingers enrolled on Linux
+
+On a computer that also runs Windows, the Windows driver of the sensor deletes, when Windows starts, every finger it did not enroll itself. Fingers enrolled in Windows Hello are kept. This was seen on the Egis `1c7a:0587` of an ASUS Zenbook 14: a finger enrolled with `fpal enroll` survived Linux restarts and power cycles, and was gone after Windows had started once. FPAL cannot stop the Windows driver from doing this.
+
+So on a dual-boot computer, enroll your fingers in Windows Hello and bind them on Linux with `sudo fpal bind $USER`: the same finger then works on both systems. `fpal enroll` and `fpal manage` warn before they store a finger when they see a Windows Boot Manager entry among the UEFI boot entries.
+
+When a bound finger has been deleted this way, the binding stays behind but matches nothing. `sudo fpal status` reports it as missing, and `sudo fpal unbind --missing $USER` removes such bindings and keeps the others.
 
 ### Deleting one finger
 

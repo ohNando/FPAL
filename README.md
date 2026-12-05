@@ -72,7 +72,7 @@ Then `man fpal`, or: `sudo fpal manage` for a screen where you pick, rename, del
 
 All commands, PAM setup and troubleshooting: [docs/usage.md](docs/usage.md), [docs/pam.md](docs/pam.md).
 
-FPAL reads the fingers you enrolled in Windows Hello from the chip and binds them to a Linux user. Enrolling new fingers from Linux works too (`fpal enroll`), and so does deleting one; see [docs/usage.md](docs/usage.md).
+FPAL reads the fingers you enrolled in Windows Hello from the chip and binds them to a Linux user. Enrolling new fingers from Linux works too (`fpal enroll`), and so does deleting one; see [docs/usage.md](docs/usage.md). On a dual-boot computer, enroll in Windows Hello and bind on Linux: the Windows driver deletes fingers it did not enroll when Windows starts.
 
 ## Status
 
