@@ -327,9 +327,9 @@ static int cmd_bind(int argc, char **argv) {
 
 /*
  * Forget the bindings whose finger is no longer on the sensor (the Windows
- * driver of a dual-boot machine deletes fingers it did not enroll). Only the
- * file on the computer changes; nothing is dropped unless the sensor's list
- * was read in full.
+ * driver of a dual-boot machine deletes fingers it did not enroll), and the
+ * names of every such finger. Only files on the computer change; nothing is
+ * dropped unless the sensor's list was read in full.
  */
 static int unbind_missing(const char *user) {
 	struct fpal_template_id ids[FPAL_MAX_TEMPLATES];
@@ -362,6 +362,14 @@ static int unbind_missing(const char *user) {
 	printf("%zu binding(s) of %s were no longer on the sensor; %zu kept "
 	       "(sensor untouched)\n",
 	       ngone, user, nb - ngone);
+
+	/* Names belong to fingers, not users: drop those of any gone finger. */
+	err = fpal_labels_keep_only(FPAL_STATE_DIR, ids, n, &ngone);
+	if (err)
+		return report(err);
+	if (ngone)
+		printf("forgot %zu name(s) of fingers no longer on the sensor\n",
+		       ngone);
 	return 0;
 }
 
