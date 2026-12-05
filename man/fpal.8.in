@@ -46,8 +46,8 @@ accepts it for that user.
 Forget the bindings of a user. Only the file on the computer is removed; the
 sensor is not touched. With
 .BR \-\-missing ,
-only the bindings whose finger is no longer on the sensor are forgotten (the
-sensor is read, not changed). On a computer that also runs Windows, the
+only the bindings whose finger is no longer on the sensor are forgotten,
+together with the names of such fingers (the sensor is read, not changed). On a computer that also runs Windows, the
 Windows driver may delete fingers it did not enroll when it starts; bind
 fingers enrolled in Windows Hello there.
 .TP
