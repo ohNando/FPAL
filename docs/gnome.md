@@ -6,12 +6,22 @@
 
 ## What GNOME actually asks
 
-Read from GNOME Shell 50's own source (`js/gdm/util.js`):
+Read from GNOME Shell 50's own source; GNOME 51 behaves the same (`js/gdm/util.js`):
 
 1. `Manager.GetDefaultDevice()` on `/net/reactivated/Fprint/Manager`.
 2. The `scan-type` property of the device it returns (`press` or `swipe`).
 
 `NoSuchDevice` or a missing service means "no reader": the shell stays quiet. If a reader is reported, the shell starts the PAM service `gdm-fingerprint`, which includes `fingerprint-auth`, and the `custom/fpal` authselect profile already points that at `pam_fpal.so`. So the verification never goes through D-Bus and `fpald` never opens the sensor.
+
+### GNOME 51 (Fedora 45)
+
+Checked on the same Zenbook after the upgrade to Fedora 45 (GNOME Shell and GDM 51.2): the lock screen accepted the fingerprint through `gdm-fingerprint` and `pam_fpal.so`, with nothing changed on the FPAL side. What is different there:
+
+- The login screen looks new: a password field with "(or place finger on reader)" under it and "Unlock with fingerprint" in a corner. Both texts come from GNOME, which shows them because `fpald` reports a reader.
+- GDM's PAM files moved from `/etc/pam.d/` to `/usr/lib/pam.d/`. PAM reads both places, and `gdm-fingerprint` still includes `fingerprint-auth`, so the chain to `pam_fpal.so` is the same. FPAL never reads or changes the GDM files.
+- GDM has a new `gdm-switchable-auth` service. In authselect's `local` profile, which `custom/fpal` is copied from, `switchable-auth` is only a placeholder that answers "not available", so GNOME uses the separate password and fingerprint services as before.
+- GDM uses `oo7` instead of GNOME Keyring. A fingerprint login still gives no password to unlock the keyring with (see below).
+- A `custom/fpal` profile made on Fedora 44 (authselect 1.7) keeps working with authselect 1.8. It differs from the new base profile only in the `systemd-homed` lines and the group-merging option of `nsswitch.conf`, which matter only if those features are turned on.
 
 | Method / property | `fpald` answers |
 |---|---|
@@ -68,4 +78,4 @@ To undo it: `sudo fpal setup --revert` (stops `fpald`, unmasks `fprintd`).
 ## Limits
 
 - GNOME's "Fingerprint Login" page in Settings cannot enrol: it needs `Claim` and `EnrollStart`. Enrol in Windows Hello and run `fpal bind`.
-- A fingerprint login does not unlock GNOME Keyring, as with `fprintd`.
+- A fingerprint login does not unlock the keyring (GNOME Keyring, or `oo7` on Fedora 45), as with `fprintd`.
