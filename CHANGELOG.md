@@ -11,6 +11,7 @@ All notable changes to FPAL. The format follows [Keep a Changelog](https://keepa
 - `docs/unsupported-sensors.md` (which kinds of sensor FPAL drives, which not yet, and the step-by-step plan) and `docs/protocol-gxfp5130.md` (draft notes on the GXFP5130 from community projects, not verified on hardware).
 
 ### Changed
+- Docs: fingerprint login, `sudo` and the GNOME lock screen also work on Fedora 45 (GNOME and GDM 51.2), checked on the Egis `1c7a:0587`; `docs/gnome.md` says what changed in GDM 51 and why FPAL needs no change for it.
 - FPAL no longer calls image sensors and sensors outside USB out of scope; they are planned, step by step. Docs, the issue form and the `fpal report` text say so.
 
 ## [0.7.1] - 2026-11-05
