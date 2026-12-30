@@ -87,7 +87,7 @@ FPAL reads the fingers you enrolled in Windows Hello from the chip and binds the
 | ✅ | `fpal report`: describe an unknown USB sensor for a bug report; a documented way to add a driver |
 | 🔜 | More sensors, step by step: other buses (ACPI, SPI) and sensors that give the computer an image; see [docs/unsupported-sensors.md](docs/unsupported-sensors.md) |
 
-**Tested hardware:** EgisTec / LighTuning `1c7a:0587` (ASUS Zenbook 14 UX3402VA), firmware `9050.6.4.67`, Fedora 44, GNOME / Wayland.
+**Tested hardware:** EgisTec / LighTuning `1c7a:0587` (ASUS Zenbook 14 UX3402VA), firmware `9050.6.4.67`, Fedora 44 (GNOME 50) and Fedora 45 (GNOME 51), Wayland.
 The driver also recognises the other members of the family (`0582`–`0588`, `05a1`), but those are not verified on real hardware. If you own another sensor, trying it and sharing the result would help a lot (`fpal report --markdown` and the "New sensor report" issue form).
 
 **Distributions:** Fedora is the one tested on a real machine. The Debian, Ubuntu and Arch packages and `fpal setup` on Debian and Ubuntu are built and checked in containers by CI (the PAM files end up right and `--revert` restores them), but have not been tried on a real machine with a sensor, and the GDM fingerprint screen there is untested.
